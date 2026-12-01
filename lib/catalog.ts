@@ -12,6 +12,7 @@ export interface CatalogCard {
   stage: string | null;
   rarity: string | null;
   image: string | null;
+  releaseDate: string | null;
   standard: boolean;
   usd: number | null;
   eur: number | null;
@@ -43,6 +44,7 @@ function mapCard(row: Record<string, unknown>): CatalogCard {
     stage: row['stage'] ? String(row['stage']) : null,
     rarity: row['rarity'] ? String(row['rarity']) : null,
     image: base ? `${base}/low.webp` : null,
+    releaseDate: row['release_date'] ? String(row['release_date']) : null,
     standard: Number(row['standard']) === 1,
     usd: row['usd'] === null ? null : Number(row['usd']),
     eur: row['eur'] === null ? null : Number(row['eur']),
@@ -57,7 +59,11 @@ export interface SearchFilters {
   offset?: number;
 }
 
-export function searchCards(filters: SearchFilters): { items: CatalogCard[]; total: number } {
+export interface SearchCard extends CatalogCard {
+  editions: number;
+}
+
+export function searchCards(filters: SearchFilters): { items: SearchCard[]; total: number } {
   const clauses: string[] = [];
   const params: Array<string | number> = [];
 
@@ -70,7 +76,7 @@ export function searchCards(filters: SearchFilters): { items: CatalogCard[]; tot
     clauses.push('c.category = ?');
     params.push(filters.category);
   }
-  if (filters.standardOnly !== false) clauses.push('c.standard = 1');
+  if (filters.standardOnly === true) clauses.push('c.standard = 1');
 
   const where = clauses.length > 0 ? clauses.join(' AND ') : '1 = 1';
   const limit = Math.min(Math.max(filters.limit ?? 30, 1), 60);
@@ -85,7 +91,12 @@ export function searchCards(filters: SearchFilters): { items: CatalogCard[]; tot
   const rows = db()
     .prepare(
       `WITH filtered AS (
-         SELECT c.*, ROW_NUMBER() OVER (PARTITION BY c.name ORDER BY c.standard DESC, c.set_code DESC) AS rn
+         SELECT c.*,
+                ROW_NUMBER() OVER (
+                  PARTITION BY c.name
+                  ORDER BY c.release_date DESC NULLS LAST, c.standard DESC, c.set_code DESC
+                ) AS rn,
+                COUNT(*) OVER (PARTITION BY c.name) AS edition_count
            FROM cards c
           WHERE ${where}
        )
@@ -93,7 +104,25 @@ export function searchCards(filters: SearchFilters): { items: CatalogCard[]; tot
     )
     .all(...params, limit, offset) as Array<Record<string, unknown>>;
 
-  return { items: rows.map(mapCard), total: Number(total) };
+  return {
+    items: rows.map((row) => ({
+      ...mapCard(row),
+      editions: Number(row['edition_count'] ?? 1),
+    })),
+    total: Number(total),
+  };
+}
+
+/** Todas as impressões (edições) de uma carta, da mais recente para a mais antiga. */
+export function listPrintings(name: string): CatalogCard[] {
+  const rows = db()
+    .prepare(
+      `SELECT * FROM cards
+        WHERE lower(name) = lower(?)
+        ORDER BY release_date DESC NULLS LAST, standard DESC, set_code DESC, local_id DESC`,
+    )
+    .all(name.trim()) as Array<Record<string, unknown>>;
+  return rows.map(mapCard);
 }
 
 export function getCardsByIds(ids: readonly string[]): Map<string, CatalogCard> {

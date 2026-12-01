@@ -24,9 +24,19 @@ export interface PoolResponse {
 
 export interface SearchItem extends CatalogCard {
   qty: number;
+  editions: number;
 }
 
 export interface SearchResponse {
   items: SearchItem[];
   total: number;
+}
+
+export interface PrintingItem extends CatalogCard {
+  qty: number;
+}
+
+export interface PrintingsResponse {
+  name: string;
+  printings: PrintingItem[];
 }

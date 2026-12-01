@@ -12,6 +12,8 @@ dele (busca por nome em inglês ou português, imagens, set e preço).
   `npm run catalog` a partir do banco do DeckForge.
 - **Pool** (`data/pool.db`): gravável, com usuários, coleção e histórico.
 - **Login**: nome + PIN (scrypt). Sessão em cookie HttpOnly assinado (HMAC).
+- **Edições**: cada carta pode ter várias impressões (sets). A busca mostra a mais recente
+  e permite escolher a edição ao clicar na carta; cada edição é contada separadamente.
 - **Atualização**: a tela consulta o pool a cada 5 segundos — as duas pessoas veem as
   mudanças quase em tempo real.
 
@@ -87,7 +89,8 @@ app/
   login/            tela de entrada
   api/login         autenticação (cookie)
   api/users         nomes disponíveis
-  api/search        busca no catálogo (com qtd atual)
+  api/search        busca no catálogo (com qtd atual e nº de edições)
+  api/printings     edições (impressões) de uma carta
   api/pool          coleção + totais + histórico
   api/pool/adjust   +/− quantidade (registra histórico)
 components/Pool.tsx interface principal

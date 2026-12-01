@@ -32,6 +32,7 @@ function main(): void {
       stage       TEXT,
       rarity      TEXT,
       image_base  TEXT,
+      release_date TEXT,
       standard    INTEGER NOT NULL DEFAULT 0,
       usd         REAL,
       eur         REAL
@@ -44,7 +45,7 @@ function main(): void {
   const rows = source
     .prepare(
       `SELECT c.id, c.name, c.name_pt, c.set_code, c.set_name, c.local_id, c.category,
-              c.stage, c.rarity, c.image_base, c.standard,
+              c.stage, c.rarity, c.image_base, c.release_date, c.standard,
               (SELECT MIN(p.trend) FROM card_prices p
                 WHERE p.card_id = c.id AND p.source = 'tcgplayer' AND p.trend IS NOT NULL) AS usd,
               (SELECT MIN(p.trend) FROM card_prices p
@@ -55,8 +56,8 @@ function main(): void {
 
   const insert = target.prepare(
     `INSERT INTO cards (id, name, name_pt, set_code, set_name, local_id, category, stage,
-                        rarity, image_base, standard, usd, eur)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                        rarity, image_base, release_date, standard, usd, eur)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
 
   target.exec('BEGIN');
@@ -73,6 +74,7 @@ function main(): void {
         row['stage'] ? String(row['stage']) : null,
         row['rarity'] ? String(row['rarity']) : null,
         row['image_base'] ? String(row['image_base']) : null,
+        row['release_date'] ? String(row['release_date']) : null,
         Number(row['standard']) === 1 ? 1 : 0,
         row['usd'] === null ? null : Number(row['usd']),
         row['eur'] === null ? null : Number(row['eur']),

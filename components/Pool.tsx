@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import type { PoolCardView, PoolResponse, SearchItem, SearchResponse } from '@/lib/types';
+import type {
+  PoolCardView,
+  PoolResponse,
+  PrintingItem,
+  PrintingsResponse,
+  SearchItem,
+  SearchResponse,
+} from '@/lib/types';
 
 interface PoolProps {
   userName: string;
@@ -37,6 +44,10 @@ function when(value: string): string {
   }
 }
 
+function year(value: string | null): string {
+  return value ? value.slice(0, 4) : '';
+}
+
 function Chip({
   active,
   onClick,
@@ -65,13 +76,17 @@ function CardRow({
   card,
   busy,
   onAdjust,
+  editions,
+  onPick,
 }: {
   card: RowCard;
   busy: boolean;
   onAdjust: (id: string, delta: number) => void;
+  editions?: number;
+  onPick?: () => void;
 }) {
-  return (
-    <li className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition hover:bg-neutral-800/60">
+  const info = (
+    <>
       <div className="h-12 w-9 shrink-0 overflow-hidden rounded bg-neutral-800">
         {card.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -79,12 +94,40 @@ function CardRow({
         ) : null}
       </div>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 text-left">
         <p className="truncate text-xs text-neutral-200">{card.namePt ?? card.name}</p>
         <p className="truncate text-[10px] text-neutral-500">
           {card.setCode ?? '—'} {card.localId ?? ''}
         </p>
       </div>
+    </>
+  );
+
+  return (
+    <li className="flex items-center gap-2 rounded-lg px-1.5 py-1 transition hover:bg-neutral-800/60">
+      {onPick ? (
+        <button
+          type="button"
+          onClick={onPick}
+          className="flex min-w-0 flex-1 items-center gap-2"
+          title="Escolher edição"
+        >
+          {info}
+        </button>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-2">{info}</div>
+      )}
+
+      {editions !== undefined && editions > 1 && onPick ? (
+        <button
+          type="button"
+          onClick={onPick}
+          className="shrink-0 rounded-full border border-neutral-700 px-2 py-0.5 text-[10px] text-neutral-400 transition hover:border-emerald-500/60 hover:text-emerald-300"
+          title="Escolher entre as edições"
+        >
+          {editions} edições
+        </button>
+      ) : null}
 
       <div className="flex items-center gap-1">
         <button
@@ -111,6 +154,136 @@ function CardRow({
   );
 }
 
+function EditionPicker({
+  title,
+  printings,
+  busy,
+  onAdjust,
+  onClose,
+}: {
+  title: string;
+  printings: PrintingItem[];
+  busy: Set<string>;
+  onAdjust: (id: string, delta: number) => void;
+  onClose: () => void;
+}) {
+  useEffect(() => {
+    function onKey(event: KeyboardEvent): void {
+      if (event.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center sm:p-4"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        onClick={(event) => event.stopPropagation()}
+        className="flex max-h-[85dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-2xl border border-neutral-800 bg-neutral-950 shadow-2xl sm:rounded-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Edições de ${title}`}
+      >
+        <div className="flex items-start justify-between gap-3 border-b border-neutral-800 p-3">
+          <div>
+            <h2 className="text-sm font-semibold text-neutral-100">Escolher edição</h2>
+            <p className="text-xs text-neutral-500">{title}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-7 w-7 rounded border border-neutral-700 text-xs text-neutral-300 transition hover:border-neutral-500"
+            aria-label="Fechar"
+          >
+            ✕
+          </button>
+        </div>
+
+        <div className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2">
+          {printings.length === 0 && (
+            <p className="p-6 text-center text-xs text-neutral-500">Nenhuma edição encontrada.</p>
+          )}
+
+          {printings.map((printing) => {
+            const isBusy = busy.has(printing.id);
+            return (
+              <div
+                key={printing.id}
+                className="flex items-center gap-3 rounded-lg border border-transparent px-2 py-1.5 transition hover:border-neutral-800 hover:bg-neutral-900/60"
+              >
+                <div className="h-16 w-12 shrink-0 overflow-hidden rounded bg-neutral-800">
+                  {printing.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={printing.image}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  ) : null}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs text-neutral-200">
+                    {printing.setName ?? printing.setCode ?? 'Edição desconhecida'}
+                  </p>
+                  <p className="text-[10px] text-neutral-500">
+                    {printing.setCode ?? '—'} {printing.localId ?? ''}
+                    {printing.releaseDate ? ` · ${year(printing.releaseDate)}` : ''}
+                    {printing.rarity ? ` · ${printing.rarity}` : ''}
+                  </p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                    {printing.standard && (
+                      <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] text-emerald-300">
+                        Standard
+                      </span>
+                    )}
+                    {printing.usd !== null && (
+                      <span className="text-[10px] text-neutral-400">{money(printing.usd)}</span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    disabled={isBusy || printing.qty <= 0}
+                    onClick={() => onAdjust(printing.id, -1)}
+                    className="h-6 w-6 rounded border border-neutral-700 text-xs text-neutral-300 transition hover:border-neutral-500 disabled:opacity-30"
+                    aria-label={`Remover 1 de ${printing.name} (${printing.setCode ?? ''})`}
+                  >
+                    −
+                  </button>
+                  <span className="w-5 text-center text-xs font-semibold text-neutral-200">
+                    {printing.qty}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => onAdjust(printing.id, 1)}
+                    className="h-6 w-6 rounded border border-neutral-700 text-xs text-neutral-300 transition hover:border-neutral-500 disabled:opacity-30"
+                    aria-label={`Adicionar 1 de ${printing.name} (${printing.setCode ?? ''})`}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        <p className="border-t border-neutral-800 px-3 py-2 text-[10px] text-neutral-600">
+          Cada edição é contada separadamente no pool.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function Pool({ userName }: PoolProps) {
   const router = useRouter();
   const [pool, setPool] = useState<PoolResponse | null>(null);
@@ -118,8 +291,11 @@ export function Pool({ userName }: PoolProps) {
   const [category, setCategory] = useState<Category>('');
   const [results, setResults] = useState<SearchItem[]>([]);
   const [searching, setSearching] = useState(false);
+  const [standardOnly, setStandardOnly] = useState(false);
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const [error, setError] = useState<string | null>(null);
+  const [picker, setPicker] = useState<{ title: string; printings: PrintingItem[] } | null>(null);
+  const [pickerLoading, setPickerLoading] = useState(false);
 
   const redirectIfUnauthorized = useCallback(
     (status: number): boolean => {
@@ -164,6 +340,7 @@ export function Pool({ userName }: PoolProps) {
         const params = new URLSearchParams({ limit: '40' });
         if (q.trim() !== '') params.set('q', q.trim());
         if (category !== '') params.set('category', category);
+        if (standardOnly) params.set('standard', '1');
         const response = await fetch(`/api/search?${params.toString()}`);
         if (redirectIfUnauthorized(response.status)) return;
         if (!response.ok) return;
@@ -178,7 +355,7 @@ export function Pool({ userName }: PoolProps) {
     return () => {
       if (searchTimer.current) clearTimeout(searchTimer.current);
     };
-  }, [q, category, redirectIfUnauthorized]);
+  }, [q, category, standardOnly, redirectIfUnauthorized]);
 
   const adjustCard = useCallback(
     async (cardId: string, delta: number): Promise<void> => {
@@ -200,6 +377,16 @@ export function Pool({ userName }: PoolProps) {
         setResults((current) =>
           current.map((item) => (item.id === cardId ? { ...item, qty: data.qty } : item)),
         );
+        setPicker((current) =>
+          current
+            ? {
+                ...current,
+                printings: current.printings.map((printing) =>
+                  printing.id === cardId ? { ...printing, qty: data.qty } : printing,
+                ),
+              }
+            : null,
+        );
         await refreshPool();
       } catch {
         setError('Falha de rede ao atualizar.');
@@ -212,6 +399,31 @@ export function Pool({ userName }: PoolProps) {
       }
     },
     [redirectIfUnauthorized, refreshPool],
+  );
+
+  const openPicker = useCallback(
+    async (card: { name: string; namePt: string | null }): Promise<void> => {
+      setPickerLoading(true);
+      setError(null);
+      try {
+        const response = await fetch(`/api/printings?name=${encodeURIComponent(card.name)}`);
+        if (redirectIfUnauthorized(response.status)) return;
+        if (!response.ok) {
+          setError('Não foi possível carregar as edições.');
+          return;
+        }
+        const data = (await response.json()) as PrintingsResponse;
+        setPicker({
+          title: data.printings[0]?.namePt ?? card.namePt ?? card.name,
+          printings: data.printings,
+        });
+      } catch {
+        setError('Falha de rede ao carregar edições.');
+      } finally {
+        setPickerLoading(false);
+      }
+    },
+    [redirectIfUnauthorized],
   );
 
   async function logout(): Promise<void> {
@@ -250,7 +462,9 @@ export function Pool({ userName }: PoolProps) {
           <div className="space-y-2 border-b border-neutral-800 p-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold text-neutral-200">Buscar cartas</h2>
-              {searching && <span className="text-[10px] text-neutral-500">buscando…</span>}
+              <span className="text-[10px] text-neutral-500">
+                {pickerLoading ? 'carregando edições…' : searching ? 'buscando…' : ''}
+              </span>
             </div>
             <input
               value={q}
@@ -271,6 +485,10 @@ export function Pool({ userName }: PoolProps) {
               <Chip active={category === 'energy'} onClick={() => setCategory('energy')}>
                 Energia
               </Chip>
+              <span className="mx-1 w-px bg-neutral-800" />
+              <Chip active={standardOnly} onClick={() => setStandardOnly((value) => !value)}>
+                Só Standard
+              </Chip>
             </div>
           </div>
 
@@ -289,6 +507,8 @@ export function Pool({ userName }: PoolProps) {
                     card={card}
                     busy={busy.has(card.id)}
                     onAdjust={adjustCard}
+                    editions={card.editions}
+                    onPick={() => void openPicker(card)}
                   />
                 ))}
               </ul>
@@ -337,6 +557,7 @@ export function Pool({ userName }: PoolProps) {
                     card={card}
                     busy={busy.has(card.id)}
                     onAdjust={adjustCard}
+                    onPick={() => void openPicker(card)}
                   />
                 ))}
               </ul>
@@ -367,6 +588,16 @@ export function Pool({ userName }: PoolProps) {
           </section>
         </aside>
       </main>
+
+      {picker && (
+        <EditionPicker
+          title={picker.title}
+          printings={picker.printings}
+          busy={busy}
+          onAdjust={adjustCard}
+          onClose={() => setPicker(null)}
+        />
+      )}
     </div>
   );
 }

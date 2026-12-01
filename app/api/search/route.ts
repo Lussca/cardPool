@@ -20,6 +20,7 @@ export async function GET(request: Request): Promise<NextResponse> {
       categoryParam === 'pokemon' || categoryParam === 'trainer' || categoryParam === 'energy'
         ? categoryParam
         : undefined,
+    standardOnly: url.searchParams.get('standard') === '1',
     limit: Number(url.searchParams.get('limit') ?? 30),
     offset: Number(url.searchParams.get('offset') ?? 0),
   });
