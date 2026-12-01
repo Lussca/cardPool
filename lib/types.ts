@@ -40,3 +40,17 @@ export interface PrintingsResponse {
   name: string;
   printings: PrintingItem[];
 }
+
+export interface IdentifyCandidate {
+  name: string;
+  namePt: string | null;
+  score: number;
+  numberMatched: boolean;
+  printings: PrintingItem[];
+}
+
+export interface IdentifyResponse {
+  lines: string[];
+  number: string | null;
+  candidates: IdentifyCandidate[];
+}

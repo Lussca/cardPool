@@ -10,9 +10,11 @@ import type {
   SearchItem,
   SearchResponse,
 } from '@/lib/types';
+import { CardImage } from '@/components/CardImage';
 
 interface PoolProps {
   userName: string;
+  initialQuery?: string;
 }
 
 type Category = '' | 'pokemon' | 'trainer' | 'energy';
@@ -69,44 +71,6 @@ function Chip({
     >
       {children}
     </button>
-  );
-}
-
-function CardImage({ src, className }: { src: string | null; className?: string }) {
-  const [value, setValue] = useState<string | null>(src);
-
-  useEffect(() => {
-    setValue(src);
-  }, [src]);
-
-  if (!value) {
-    return (
-      <div
-        className={`flex items-center justify-center overflow-hidden rounded bg-neutral-800 text-neutral-600 ${className ?? ''}`}
-        aria-hidden="true"
-      >
-        <span className="text-base">🃏</span>
-      </div>
-    );
-  }
-
-  return (
-    <div className={`overflow-hidden rounded bg-neutral-800 ${className ?? ''}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src={value}
-        alt=""
-        loading="lazy"
-        className="h-full w-full object-cover"
-        onError={() =>
-          setValue((current) =>
-            current && current.endsWith('/low.webp')
-              ? current.replace(/\/low\.webp$/, '/low.png')
-              : null,
-          )
-        }
-      />
-    </div>
   );
 }
 
@@ -307,10 +271,10 @@ function EditionPicker({
   );
 }
 
-export function Pool({ userName }: PoolProps) {
+export function Pool({ userName, initialQuery = '' }: PoolProps) {
   const router = useRouter();
   const [pool, setPool] = useState<PoolResponse | null>(null);
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(initialQuery);
   const [category, setCategory] = useState<Category>('');
   const [results, setResults] = useState<SearchItem[]>([]);
   const [searching, setSearching] = useState(false);
@@ -469,6 +433,12 @@ export function Pool({ userName }: PoolProps) {
           </h1>
         </div>
         <div className="flex items-center gap-3 text-[11px]">
+          <a
+            href="/scan"
+            className="rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2 py-1 text-emerald-300 transition hover:border-emerald-400"
+          >
+            📷 escanear
+          </a>
           <span className="text-neutral-400">{userName}</span>
           <button
             type="button"

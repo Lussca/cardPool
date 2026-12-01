@@ -4,8 +4,15 @@ import { Pool } from '@/components/Pool';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Page() {
+interface HomeProps {
+  searchParams: Promise<{ q?: string | string[] }>;
+}
+
+export default async function Page({ searchParams }: HomeProps) {
   const user = await getSessionUser();
   if (!user) redirect('/login');
-  return <Pool userName={user.name} />;
+
+  const params = await searchParams;
+  const initialQuery = typeof params.q === 'string' ? params.q : '';
+  return <Pool userName={user.name} initialQuery={initialQuery} />;
 }

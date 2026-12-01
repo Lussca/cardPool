@@ -12,6 +12,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test": "node --test lib/identify.test.ts",
     "catalog": "node --no-warnings scripts/build-catalog.ts"
   },
   "dependencies": {

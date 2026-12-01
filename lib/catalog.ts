@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { resolve } from 'node:path';
+import type { NameEntry } from './identify.ts';
 
 export interface CatalogCard {
   id: string;
@@ -61,9 +62,7 @@ export interface SearchFilters {
 
 export interface SearchCard extends CatalogCard {
   editions: number;
-}
-
-export function searchCards(filters: SearchFilters): { items: SearchCard[]; total: number } {
+}export function searchCards(filters: SearchFilters): { items: SearchCard[]; total: number } {
   const clauses: string[] = [];
   const params: Array<string | number> = [];
 
@@ -123,6 +122,23 @@ export function listPrintings(name: string): CatalogCard[] {
     )
     .all(name.trim()) as Array<Record<string, unknown>>;
   return rows.map(mapCard);
+}
+
+let namesCache: NameEntry[] | null = null;
+
+/** Todos os nomes distintos do catálogo (para o matching do OCR). */
+export function listNameEntries(): NameEntry[] {
+  if (namesCache) return namesCache;
+  const rows = db()
+    .prepare(
+      `SELECT name, MAX(name_pt) AS name_pt
+         FROM cards
+        GROUP BY name
+        ORDER BY name`,
+    )
+    .all() as Array<{ name: string; name_pt: string | null }>;
+  namesCache = rows.map((row) => ({ name: row.name, namePt: row.name_pt }));
+  return namesCache;
 }
 
 export function getCardsByIds(ids: readonly string[]): Map<string, CatalogCard> {
