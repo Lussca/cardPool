@@ -1,0 +1,106 @@
+import { DatabaseSync } from 'node:sqlite';
+import { resolve } from 'node:path';
+
+export interface CatalogCard {
+  id: string;
+  name: string;
+  namePt: string | null;
+  setCode: string | null;
+  setName: string | null;
+  localId: string | null;
+  category: 'pokemon' | 'trainer' | 'energy';
+  stage: string | null;
+  rarity: string | null;
+  image: string | null;
+  standard: boolean;
+  usd: number | null;
+  eur: number | null;
+}
+
+const CATALOG_DB = process.env.CATALOG_DB ?? resolve(process.cwd(), 'data', 'catalog.db');
+
+let cached: DatabaseSync | null = null;
+
+function db(): DatabaseSync {
+  if (!cached) cached = new DatabaseSync(CATALOG_DB, { readOnly: true });
+  return cached;
+}
+
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
+}
+
+function mapCard(row: Record<string, unknown>): CatalogCard {
+  const base = row['image_base'] ? String(row['image_base']) : null;
+  return {
+    id: String(row['id']),
+    name: String(row['name']),
+    namePt: row['name_pt'] ? String(row['name_pt']) : null,
+    setCode: row['set_code'] ? String(row['set_code']) : null,
+    setName: row['set_name'] ? String(row['set_name']) : null,
+    localId: row['local_id'] ? String(row['local_id']) : null,
+    category: String(row['category']) as CatalogCard['category'],
+    stage: row['stage'] ? String(row['stage']) : null,
+    rarity: row['rarity'] ? String(row['rarity']) : null,
+    image: base ? `${base}/low.webp` : null,
+    standard: Number(row['standard']) === 1,
+    usd: row['usd'] === null ? null : Number(row['usd']),
+    eur: row['eur'] === null ? null : Number(row['eur']),
+  };
+}
+
+export interface SearchFilters {
+  q?: string;
+  category?: 'pokemon' | 'trainer' | 'energy';
+  standardOnly?: boolean;
+  limit?: number;
+  offset?: number;
+}
+
+export function searchCards(filters: SearchFilters): { items: CatalogCard[]; total: number } {
+  const clauses: string[] = [];
+  const params: Array<string | number> = [];
+
+  if (filters.q && filters.q.trim() !== '') {
+    clauses.push("(c.name LIKE ? ESCAPE '\\' OR c.name_pt LIKE ? ESCAPE '\\')");
+    const pattern = `%${escapeLike(filters.q.trim())}%`;
+    params.push(pattern, pattern);
+  }
+  if (filters.category) {
+    clauses.push('c.category = ?');
+    params.push(filters.category);
+  }
+  if (filters.standardOnly !== false) clauses.push('c.standard = 1');
+
+  const where = clauses.length > 0 ? clauses.join(' AND ') : '1 = 1';
+  const limit = Math.min(Math.max(filters.limit ?? 30, 1), 60);
+  const offset = Math.max(filters.offset ?? 0, 0);
+
+  const total = (
+    db().prepare(`SELECT COUNT(DISTINCT c.name) AS n FROM cards c WHERE ${where}`).get(...params) as {
+      n: number;
+    }
+  ).n;
+
+  const rows = db()
+    .prepare(
+      `WITH filtered AS (
+         SELECT c.*, ROW_NUMBER() OVER (PARTITION BY c.name ORDER BY c.standard DESC, c.set_code DESC) AS rn
+           FROM cards c
+          WHERE ${where}
+       )
+       SELECT * FROM filtered WHERE rn = 1 ORDER BY name LIMIT ? OFFSET ?`,
+    )
+    .all(...params, limit, offset) as Array<Record<string, unknown>>;
+
+  return { items: rows.map(mapCard), total: Number(total) };
+}
+
+export function getCardsByIds(ids: readonly string[]): Map<string, CatalogCard> {
+  if (ids.length === 0) return new Map();
+  const placeholders = ids.map(() => '?').join(',');
+  const rows = db()
+    .prepare(`SELECT * FROM cards WHERE id IN (${placeholders})`)
+    .all(...ids) as Array<Record<string, unknown>>;
+  return new Map(rows.map((row) => [String(row['id']), mapCard(row)]));
+}

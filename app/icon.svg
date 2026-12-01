@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CardPool">
+  <title>CardPool</title>
+  <rect width="64" height="64" rx="14" fill="#0a0a0a"/>
+  <rect x="1" y="1" width="62" height="62" rx="13" fill="none" stroke="#1f2937" stroke-width="1.5"/>
+  <rect x="12" y="16" width="26" height="36" rx="4" fill="#1f2937" stroke="#64748b" stroke-width="2" transform="rotate(-8 25 34)"/>
+  <rect x="22" y="12" width="26" height="36" rx="4" fill="#334155" stroke="#cbd5e1" stroke-width="2" transform="rotate(6 35 30)"/>
+  <circle cx="35" cy="30" r="7" fill="none" stroke="#34d399" stroke-width="2.5" transform="rotate(6 35 30)"/>
+  <path d="M35 23v14M28 30h14" stroke="#34d399" stroke-width="2.5" transform="rotate(6 35 30)"/>
+</svg>

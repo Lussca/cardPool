@@ -1,0 +1,8 @@
+node_modules/
+.next/
+out/
+data/pool.db*
+*.log
+*.tsbuildinfo
+.env
+.env.local

@@ -1,0 +1,32 @@
+import type { CatalogCard } from './catalog';
+import type { HistoryRow } from './pool-db';
+
+export interface PoolCardView extends CatalogCard {
+  qty: number;
+  updatedBy: string | null;
+  updatedAt: string;
+}
+
+export interface PoolTotals {
+  cards: number;
+  distinct: number;
+  usd: number;
+  eur: number;
+  withPrice: number;
+}
+
+export interface PoolResponse {
+  user: { name: string };
+  cards: PoolCardView[];
+  totals: PoolTotals;
+  history: HistoryRow[];
+}
+
+export interface SearchItem extends CatalogCard {
+  qty: number;
+}
+
+export interface SearchResponse {
+  items: SearchItem[];
+  total: number;
+}
