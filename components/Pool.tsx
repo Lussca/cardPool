@@ -72,6 +72,44 @@ function Chip({
   );
 }
 
+function CardImage({ src, className }: { src: string | null; className?: string }) {
+  const [value, setValue] = useState<string | null>(src);
+
+  useEffect(() => {
+    setValue(src);
+  }, [src]);
+
+  if (!value) {
+    return (
+      <div
+        className={`flex items-center justify-center overflow-hidden rounded bg-neutral-800 text-neutral-600 ${className ?? ''}`}
+        aria-hidden="true"
+      >
+        <span className="text-base">🃏</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`overflow-hidden rounded bg-neutral-800 ${className ?? ''}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={value}
+        alt=""
+        loading="lazy"
+        className="h-full w-full object-cover"
+        onError={() =>
+          setValue((current) =>
+            current && current.endsWith('/low.webp')
+              ? current.replace(/\/low\.webp$/, '/low.png')
+              : null,
+          )
+        }
+      />
+    </div>
+  );
+}
+
 function CardRow({
   card,
   busy,
@@ -87,12 +125,7 @@ function CardRow({
 }) {
   const info = (
     <>
-      <div className="h-12 w-9 shrink-0 overflow-hidden rounded bg-neutral-800">
-        {card.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={card.image} alt="" loading="lazy" className="h-full w-full object-cover" />
-        ) : null}
-      </div>
+      <CardImage src={card.image} className="h-12 w-9 shrink-0" />
 
       <div className="min-w-0 flex-1 text-left">
         <p className="truncate text-xs text-neutral-200">{card.namePt ?? card.name}</p>
@@ -215,17 +248,7 @@ function EditionPicker({
                 key={printing.id}
                 className="flex items-center gap-3 rounded-lg border border-transparent px-2 py-1.5 transition hover:border-neutral-800 hover:bg-neutral-900/60"
               >
-                <div className="h-16 w-12 shrink-0 overflow-hidden rounded bg-neutral-800">
-                  {printing.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={printing.image}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : null}
-                </div>
+                <CardImage src={printing.image} className="h-16 w-12 shrink-0" />
 
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs text-neutral-200">
