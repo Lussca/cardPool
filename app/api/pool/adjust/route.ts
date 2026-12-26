@@ -32,6 +32,6 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Carta não encontrada no catálogo.' }, { status: 404 });
   }
 
-  const qty = adjust(cardId, card.name, delta, user.name);
+  const qty = await adjust(cardId, card.name, delta, user.name);
   return NextResponse.json({ qty, card: { ...card, qty } });
 }

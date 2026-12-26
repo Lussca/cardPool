@@ -4,6 +4,6 @@ import { listUsers } from '@/lib/pool-db';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export function GET(): NextResponse {
-  return NextResponse.json({ users: listUsers().map((user) => user.name) });
+export async function GET(): Promise<NextResponse> {
+  return NextResponse.json({ users: (await listUsers()).map((user) => user.name) });
 }

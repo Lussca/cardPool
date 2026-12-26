@@ -5,7 +5,7 @@
   "description": "Pool compartilhado de cartas de Pokémon TCG (duas pessoas)",
   "type": "module",
   "engines": {
-    "node": ">=24"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "next dev",
@@ -16,6 +16,7 @@
     "catalog": "node --no-warnings scripts/build-catalog.ts"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1"

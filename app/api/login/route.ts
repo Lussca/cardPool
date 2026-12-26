@@ -19,7 +19,7 @@ export async function POST(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Informe nome e PIN.' }, { status: 400 });
   }
 
-  const user = findUserByName(name);
+  const user = await findUserByName(name);
   if (!user || !verifyPin(pin, user.pinHash)) {
     return NextResponse.json({ error: 'Nome ou PIN incorretos.' }, { status: 401 });
   }

@@ -39,7 +39,7 @@ export async function POST(request: Request): Promise<NextResponse> {
   const numberText = typeof body.numberText === 'string' ? body.numberText.slice(0, 200) : '';
   const number = parseCollectorNumber(numberText) ?? parseCollectorNumber(lines.join(' '));
 
-  const quantities = getQuantities();
+  const quantities = await getQuantities();
   const candidates: IdentifyCandidate[] = findCandidates(lines, listNameEntries()).map(
     (candidate) => {
       const all = listPrintings(candidate.name);

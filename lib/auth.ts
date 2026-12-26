@@ -7,7 +7,6 @@ export interface SessionUser {
 }
 
 const COOKIE = 'cardpool_session';
-const SECRET = process.env.SESSION_SECRET ?? 'cardpool-dev-secret-change-me';
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 dias
 
 /** Hash de PIN: scrypt com sal aleatório, formato "sal:hash". */
@@ -25,8 +24,18 @@ export function verifyPin(pin: string, stored: string): boolean {
   return expected.length === actual.length && timingSafeEqual(expected, actual);
 }
 
+function secret(): string {
+  const value = process.env.SESSION_SECRET?.trim();
+  if (value) return value;
+  // O valor de desenvolvimento é público: com ele, qualquer um forjaria um login.
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('Configure SESSION_SECRET antes de publicar.');
+  }
+  return 'cardpool-dev-secret-change-me';
+}
+
 function sign(value: string): string {
-  return createHmac('sha256', SECRET).update(value).digest('base64url');
+  return createHmac('sha256', secret()).update(value).digest('base64url');
 }
 
 export function createSessionValue(user: SessionUser): string {

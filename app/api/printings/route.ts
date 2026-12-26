@@ -17,7 +17,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     return NextResponse.json({ error: 'Informe o nome da carta.' }, { status: 400 });
   }
 
-  const quantities = getQuantities();
+  const quantities = await getQuantities();
   const payload: PrintingsResponse = {
     name,
     printings: listPrintings(name).map((card) => ({

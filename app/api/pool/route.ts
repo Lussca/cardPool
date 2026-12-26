@@ -11,7 +11,7 @@ export async function GET(): Promise<NextResponse> {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: 'Não autenticado.' }, { status: 401 });
 
-  const rows = getCollection();
+  const [rows, history] = await Promise.all([getCollection(), getHistory(30)]);
   const catalog = getCardsByIds(rows.map((row) => row.cardId));
 
   const cards: PoolCardView[] = [];
@@ -36,7 +36,7 @@ export async function GET(): Promise<NextResponse> {
     user: { name: user.name },
     cards,
     totals,
-    history: getHistory(30),
+    history,
   };
   return NextResponse.json(payload);
 }

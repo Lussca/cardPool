@@ -10,7 +10,7 @@ dele (busca por nome em inglês ou português, imagens, set e preço).
 
 - **Catálogo** (`data/catalog.db`): somente leitura, 21.432 cartas. Gerado pelo script
   `npm run catalog` a partir do banco do DeckForge.
-- **Pool** (`data/pool.db`): gravável, com usuários, coleção e histórico.
+- **Pool**: gravável, com usuários, coleção e histórico. Turso na web, `data/pool.db` no computador.
 - **Login**: nome + PIN (scrypt). Sessão em cookie HttpOnly assinado (HMAC).
 - **Edições**: cada carta pode ter várias impressões (sets). A busca mostra a mais recente
   e permite escolher a edição ao clicar na carta; cada edição é contada separadamente.
@@ -50,7 +50,7 @@ Detalhes:
 - A imagem **não sai do navegador**; só as linhas de texto vão para `/api/identify`.
 - O matching tolera acentos, ruído e erros de OCR e compara com o nome em inglês e português.
 - Sem câmera? O upload de foto percorre o mesmo caminho.
-- No celular a câmera exige **HTTPS** (o deploy no Railway já fornece).
+- No celular a câmera exige **HTTPS** (o deploy na Vercel já fornece).
 - Se o leitor não reconhecer, a tela oferece busca manual com o texto lido.
 
 Testes do matching (sem navegador):
@@ -65,7 +65,9 @@ npm test
 |---|---|---|
 | `POOL_USERS` | `Jogador 1:1234,Jogador 2:5678` | Usuários iniciais (`Nome:PIN,Nome:PIN`) |
 | `SESSION_SECRET` | valor de dev | Segredo do cookie de sessão |
-| `POOL_DB` | `data/pool.db` | Banco gravável do pool |
+| `TURSO_DATABASE_URL` | — | Banco online do pool (obrigatório na Vercel) |
+| `TURSO_AUTH_TOKEN` | — | Token do Turso |
+| `POOL_DB` | `data/pool.db` | Arquivo local do pool, usado sem o Turso |
 | `CATALOG_DB` | `data/catalog.db` | Catálogo somente leitura |
 
 > Os usuários são criados **uma única vez**, na primeira inicialização. Mudar
@@ -81,32 +83,33 @@ DECKFORGE_DB=C:/caminho/pokebot.db npm run catalog
 O resultado (`data/catalog.db`, ~4 MB) é versionado para o deploy funcionar sem o
 DeckForge.
 
-## Deploy (Railway, com volume)
+## Deploy grátis (Vercel + Turso)
 
-1. Suba este repositório no GitHub.
-2. No Railway: **New Project → Deploy from GitHub repo**.
-3. Adicione um **Volume** montado em `/data`.
-4. Configure as variáveis:
-   - `POOL_USERS=Lucas:1234,Ana:5678`
-   - `SESSION_SECRET=<string aleatória longa>`
-   - `POOL_DB=/data/pool.db`
-5. Deploy. O start padrão é `npm start` (Next usa a `PORT` do Railway).
+1. No [Turso](https://turso.tech), crie um banco e copie a **URL** (`libsql://…`) e um **token** de acesso.
+2. Na [Vercel](https://vercel.com), importe este repositório do GitHub.
+3. Em *Environment Variables*, configure:
 
-O catálogo fica na imagem; só o `pool.db` precisa do volume.
+   | Variável | Valor |
+   |---|---|
+   | `TURSO_DATABASE_URL` | URL do banco |
+   | `TURSO_AUTH_TOKEN` | token do banco |
+   | `POOL_USERS` | `Nome:PIN,Nome:PIN` (PINs de 8 números ou mais) |
+   | `SESSION_SECRET` | string aleatória longa |
 
-### Alternativas
+4. Deploy. As tabelas e os usuários são criados no primeiro acesso.
 
-- **Fly.io**: mesmo modelo (volume em `/data`, `POOL_DB=/data/pool.db`).
-- **Render**: funciona, mas o disco persistente é pago.
-- **Vercel**: não serve como está (filesystem somente leitura, sem SQLite). Exigiria
-  migrar catálogo + pool para Postgres.
+O catálogo (`data/catalog.db`) vai junto no deploy; só o pool fica no Turso. O banco começa
+vazio: a coleção do `data/pool.db` local não é enviada.
+
+Em produção o app não funciona sem `POOL_USERS` e `SESSION_SECRET`, porque os valores de
+teste são públicos.
 
 ## Segurança
 
 - Defina `SESSION_SECRET` em produção (o padrão é apenas para desenvolvimento).
-- O cookie é `Secure` quando `NODE_ENV=production` — use HTTPS (Railway já fornece).
+- O cookie é `Secure` quando `NODE_ENV=production` — use HTTPS (a Vercel já fornece).
 - Não há cadastro público: só os usuários do `POOL_USERS` entram.
-- Para trocar PINs, apague as linhas de `users` no volume e reinicie (ou recrie o volume).
+- Para trocar PINs, apague as linhas de `users` no banco e faça um novo deploy.
 
 ## Estrutura
 

@@ -25,7 +25,7 @@ export async function GET(request: Request): Promise<NextResponse> {
     offset: Number(url.searchParams.get('offset') ?? 0),
   });
 
-  const quantities = getQuantities();
+  const quantities = await getQuantities();
   const payload: SearchResponse = {
     items: items.map((card) => ({ ...card, qty: quantities.get(card.id) ?? 0 })),
     total,
