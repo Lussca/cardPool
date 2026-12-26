@@ -89,7 +89,13 @@ async function seedUsers(client: Client): Promise<void> {
   const count = await client.execute('SELECT COUNT(*) AS n FROM users');
   if (Number(count.rows[0]?.n ?? 0) > 0) return;
 
-  const configured = process.env.POOL_USERS?.trim();
+  // Aceita também POOL_USERS_2, POOL_USERS_3…, para cadastrar pessoas em campos separados.
+  const configured = Object.keys(process.env)
+    .filter((key) => /^POOL_USERS(_\d+)?$/.test(key))
+    .sort()
+    .map((key) => process.env[key]?.trim())
+    .filter(Boolean)
+    .join(',');
   if (!configured && process.env.NODE_ENV === 'production') {
     // Os PINs de teste são públicos (estão no repositório): nunca usar na web.
     throw new Error('Configure POOL_USERS="Nome:PIN,Nome:PIN" antes de publicar.');

@@ -63,7 +63,7 @@ npm test
 
 | Variável | Padrão | Descrição |
 |---|---|---|
-| `POOL_USERS` | `Jogador 1:1234,Jogador 2:5678` | Usuários iniciais (`Nome:PIN,Nome:PIN`) |
+| `POOL_USERS` | `Jogador 1:1234,Jogador 2:5678` | Usuários iniciais (`Nome:PIN,Nome:PIN`). Também lê `POOL_USERS_2`, `POOL_USERS_3`… |
 | `SESSION_SECRET` | valor de dev | Segredo do cookie de sessão |
 | `TURSO_DATABASE_URL` | — | Banco online do pool (obrigatório na Vercel) |
 | `TURSO_AUTH_TOKEN` | — | Token do Turso |
