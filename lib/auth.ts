@@ -27,9 +27,12 @@ export function verifyPin(pin: string, stored: string): boolean {
 function secret(): string {
   const value = process.env.SESSION_SECRET?.trim();
   if (value) return value;
+  // Sem SESSION_SECRET, deriva do token do Turso, que já é secreto e só existe no servidor.
+  const token = process.env.TURSO_AUTH_TOKEN?.trim();
+  if (token) return createHmac('sha256', token).update('cardpool-session').digest('hex');
   // O valor de desenvolvimento é público: com ele, qualquer um forjaria um login.
   if (process.env.NODE_ENV === 'production') {
-    throw new Error('Configure SESSION_SECRET antes de publicar.');
+    throw new Error('Configure SESSION_SECRET ou TURSO_AUTH_TOKEN antes de publicar.');
   }
   return 'cardpool-dev-secret-change-me';
 }

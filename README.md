@@ -94,19 +94,18 @@ DeckForge.
    | `TURSO_DATABASE_URL` | URL do banco |
    | `TURSO_AUTH_TOKEN` | token do banco |
    | `POOL_USERS` | `Nome:PIN,Nome:PIN` (PINs de 8 números ou mais) |
-   | `SESSION_SECRET` | string aleatória longa |
 
 4. Deploy. As tabelas e os usuários são criados no primeiro acesso.
 
 O catálogo (`data/catalog.db`) vai junto no deploy; só o pool fica no Turso. O banco começa
 vazio: a coleção do `data/pool.db` local não é enviada.
 
-Em produção o app não funciona sem `POOL_USERS` e `SESSION_SECRET`, porque os valores de
-teste são públicos.
+Em produção o app não funciona sem `POOL_USERS`, porque os PINs de teste são públicos. O segredo
+do cookie é derivado do token do Turso; para usar outro, defina `SESSION_SECRET`.
 
 ## Segurança
 
-- Defina `SESSION_SECRET` em produção (o padrão é apenas para desenvolvimento).
+- O segredo do cookie vem de `SESSION_SECRET` ou, sem ele, do `TURSO_AUTH_TOKEN`.
 - O cookie é `Secure` quando `NODE_ENV=production` — use HTTPS (a Vercel já fornece).
 - Não há cadastro público: só os usuários do `POOL_USERS` entram.
 - Para trocar PINs, apague as linhas de `users` no banco e faça um novo deploy.
